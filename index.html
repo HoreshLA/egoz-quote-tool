@@ -18342,21 +18342,27 @@ pako/dist/pako.es5.min.js:
   // from:true = "starting from" price (can be raised after scoping); monthly:true = billed per month
   const NUMS = [0,1,2,3,4,5,6,7,8,9,10,12,15,20];
   const ITEMS = [
-    {id:'consult', group:'g1', label:'ייעוץ ואפיון AI',          desc:'פגישת אפיון, זיהוי צרכים והמלצה על פתרונות',                     price:1700, from:false, opts:NUMS, noun:'ייעוצי אפיון', one:'ייעוץ אפיון אחד'},
-    {id:'train',   group:'g1', label:'הדרכות AI לארגונים',       desc:'הדרכה מעשית ב-Copilot, ChatGPT וכלי AI',                           price:2000, from:true,  opts:NUMS, noun:'הדרכות',        one:'הדרכה אחת'},
-    {id:'deploy',  group:'g1', label:'הטמעת AI בארגון',          desc:'הגדרה והתאמה של כלי AI לסביבת העבודה',                              price:3850, from:true,  opts:NUMS, noun:'הטמעות',        one:'הטמעה אחת'},
+    {id:'consult', group:'g0', label:'ייעוץ ואפיון AI',          desc:'פגישת אפיון, זיהוי צרכים והמלצה על פתרונות',                     price:1700, from:false, opts:NUMS, noun:'ייעוצי אפיון', one:'ייעוץ אפיון אחד'},
+    {id:'trainB', group:'g5', label:'הדרכת Copilot למתחילים', lens:{h1:{name:'עד שעה', price:2000, desc:'Copilot Chat (Basic): צ׳אט, Outlook, העלאת קובץ. חוקי הפרומפט, תרגיל, מייל ואבטחה'}, h2:{name:'עד שעתיים', price:3500, desc:'Copilot Chat (Basic): צ׳אט, Outlook, העלאת קובץ. כל המסלול הבסיסי ותרגול על חומרי הקבוצה'}}, price:2000, from:false, opts:NUMS, noun:'הדרכות', one:'הדרכה אחת'},
+    {id:'trainA', group:'g5', label:'הדרכת Copilot למתקדמים', lens:{h1:{name:'עד שעה', price:3000, desc:'Copilot Premium: Word, Excel, Teams, Outlook. מצגת מקוצרת, 55 דקות: פרומפטים, מייל, Office, Teams ואבטחה'}, h2:{name:'עד שעתיים', price:5500, desc:'Copilot Premium: Word, Excel, Teams, Outlook. 105 דקות מלאות ותרגיל חי נוסף'}}, price:3000, from:false, opts:NUMS, noun:'הדרכות', one:'הדרכה אחת'},
+    {id:'deploy',  group:'g1', label:'הטמעת AI בארגון',          desc:'הגדרה והתאמה של Copilot לסביבת העבודה',                              price:3850, from:true,  opts:NUMS, noun:'הטמעות',        one:'הטמעה אחת'},
     {id:'agent',   group:'g2', label:'בניית סוכני AI',           desc:'סוכן מותאם לצורכי העסק ולמקורות מידע קיימים',                       price:7700, from:true,  opts:NUMS, noun:'סוכנים',        one:'סוכן אחד'},
     {id:'auto',    group:'g2', label:'אוטומציות ופיתוח AI',      desc:'אוטומציה של תהליכים, חיבור מערכות ופתרונות מותאמים',                price:5800, from:true,  opts:NUMS, noun:'פרויקטים',      one:'פרויקט אחד'},
+    {id:'feature', group:'g4', label:'פיצ׳רים', desc:'פיתוח פיצ׳ר בודד, במחיר קבוע לפיצ׳ר', price:2500, from:false, opts:[0,1,2,3,4,5,6,7,8,9,10,12,15,20], noun:'פיצ׳רים', one:'פיצ׳ר אחד'},
+    {id:'devhr',   group:'g4', label:'שעת פיתוח', desc:'חיוב לפי שעות פיתוח בפועל', price:750, from:false, opts:[0,1,2,3,4,5,6,7,8,9,10,12,15,20,25,30,40,50], noun:'שעות פיתוח', one:'שעת פיתוח אחת'},
+    {id:'bank',    group:'g4', label:'בנק שעות פיתוח', desc:'רכישת שעות פיתוח מראש, במחיר שעת פיתוח', price:750, from:false, opts:[0,10,20,30,40,50,60,80,100,150,200], noun:'שעות בבנק', one:'שעה אחת בבנק'},
     {id:'maint',   group:'g3', label:'תחזוקה ותמיכה שוטפת',      desc:'תמיכה, שיפורים ותחזוקה',                                            price:1950, from:true,  opts:[0,1,2,3,4,5], noun:'מנויים חודשיים', one:'מנוי חודשי', monthly:true}
   ];
   const GROUPS = [
-    {id:'g1', title:'ייעוץ, הדרכה והטמעה',       note:'שירותים חד פעמיים. מחיר "החל מ" אפשר להעלות לפי היקף העבודה שנקבע באפיון.'},
+    {id:'g5', title:'הדרכות Copilot',            note:'המחיר להדרכה, לקבוצה של עד 15 משתתפים. כולל מצגת הדרכה, דף פרומפטים מוכנים להדפסה, משימה לאחר ההדרכה והודעת המשך למשתתפים.'},
+    {id:'g1', title:'הטמעה',       note:'שירות חד פעמי. מחיר "החל מ" אפשר להעלות לפי היקף העבודה שנקבע באפיון.'},
     {id:'g2', title:'סוכנים, אוטומציות ופיתוח',  note:'פרויקטים חד פעמיים. מחיר "החל מ" אפשר להעלות לפי היקף העבודה שנקבע באפיון.'},
+    {id:'g4', title:'פיתוח ופיצ׳רים',            note:'פיצ׳ר במחיר קבוע, שעת פיתוח בודדת, או בנק שעות שנרכש מראש. אפשר גם להקליד כמות ישירות.'},
     {id:'g3', title:'תחזוקה שוטפת',               note:'מנוי חודשי לאחר מסירת הפתרון. מחושב בנפרד מהשירותים החד פעמיים.'}
   ];
   const optLabel = (it, v) => v === 0 ? 'לא נדרש' : (v === 1 && it.one) ? it.one : v + ' ' + it.noun;
   const qtyText  = (it, q) => (q === 1 && it.one) ? it.one : q + ' ' + it.noun;
-  const priceTxt = it => (it.from ? 'החל מ-' : '') + '₪' + it.price.toLocaleString('en-US') + (it.monthly ? ' / חודש' : '');
+  const priceTxt = it => it.lens ? '₪' + it.lens.h1.price.toLocaleString('en-US') + ' / ₪' + it.lens.h2.price.toLocaleString('en-US') : (it.from ? 'החל מ-' : '') + '₪' + it.price.toLocaleString('en-US') + (it.monthly ? ' / חודש' : '');
 
   const cardsHtml = GROUPS.map(g => `
     <div class="card">
@@ -18365,12 +18371,13 @@ pako/dist/pako.es5.min.js:
       <div class="field-grid">
         ${ITEMS.filter(i => i.group === g.id).map(it => `
           <div class="field">
-            <label>${it.label} <span class="unit-price">${priceTxt(it)}</span></label>
+            <label>${it.label} <span class="unit-price" id="aiUp_${it.id}">${priceTxt(it)}</span></label>
             <div style="display:flex; gap:8px;">
               <select id="ai_${it.id}" style="flex:1; min-width:0;">${it.opts.map(v => `<option value="${v}">${optLabel(it, v)}</option>`).join('')}</select>
+              ${it.lens ? `<select id="aiLen_${it.id}" aria-label="אורך ההדרכה" style="flex:0 0 130px; min-width:0;"><option value="h1">${it.lens.h1.name}</option><option value="h2">${it.lens.h2.name}</option></select>` : ''}
               ${it.from ? `<input type="number" id="aip_${it.id}" min="${it.price}" step="50" value="${it.price}" title="מחיר ליחידה (₪) – אפשר להעלות לפי היקף העבודה" aria-label="מחיר ליחידה" style="flex:0 0 100px; min-width:0; text-align:center;">` : ''}
             </div>
-            <small class="hint">${it.desc}${it.monthly ? ' · מחיר לחודש' : ''}</small>
+            <small class="hint" id="aiHint_${it.id}">${it.lens ? it.lens.h1.desc : it.desc}${it.monthly ? ' · מחיר לחודש' : ''}</small>
           </div>`).join('')}
       </div>
     </div>`).join('');
@@ -18380,6 +18387,20 @@ pako/dist/pako.es5.min.js:
   <div class="inputs-col">
     <h1 class="page-title"><img class="logo-ico logo-title mono-title" alt="" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.6' stroke='%231A2666' stroke-linecap='round' stroke-linejoin='round'><path d='M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z'/></svg>">מחשבון שירותי AI – אגוז מערכות</h1>
     <p class="page-sub">מלאו את דרישות הלקוח, והצעת המחיר תתעדכן בזמן אמת בתקציר שבצד. המחירים לפני מע״מ ואינם כוללים רישיונות, שירותי ענן או צריכת API. פרויקטים מורכבים יתומחרו לאחר אפיון והגדרת היקף עבודה.</p>
+
+    <div class="card">
+      <h2><span class="dot"></span>ייעוץ ואפיון AI</h2>
+      <label style="display:flex; align-items:center; gap:12px; cursor:pointer; padding:6px 0;">
+        <input type="checkbox" id="aiConsultCb" style="width:22px; height:22px; flex:0 0 auto; accent-color:#3548B5; cursor:pointer;">
+        <span style="font-weight:700; font-size:16px;">כולל ייעוץ ואפיון <span class="unit-price">₪1,700</span></span>
+      </label>
+      <label id="aiGiftLbl" style="display:none; align-items:center; gap:8px; cursor:pointer; padding:2px 34px 4px 0; font-size:14px; color:#475569;">
+        <input type="checkbox" id="aiGiftCb" style="width:16px; height:16px; flex:0 0 auto; accent-color:#3548B5; cursor:pointer;">
+        <span>הנחה מלאה על הייעוץ (פגישת אפיון במתנה)</span>
+      </label>
+      <select id="ai_consult" style="display:none;"><option value="0">0</option><option value="1">1</option></select>
+      <small class="hint">פגישת אפיון, זיהוי צרכים והמלצה על פתרונות</small>
+    </div>
 
     <div class="card">
       <h2><span class="dot"></span>פרטי הלקוח</h2>
@@ -18511,6 +18532,7 @@ pako/dist/pako.es5.min.js:
   let advRows = [], advCounter = 0, lastItems = [];
 
   function unitPrice(it){
+    if (it.lens) return it.lens[$('aiLen_' + it.id).value].price;
     if (!it.from) return it.price;
     const v = parseFloat($('aip_' + it.id).value);
     return isNaN(v) ? it.price : Math.max(it.price, v);
@@ -18539,7 +18561,7 @@ pako/dist/pako.es5.min.js:
       const q = parseFloat($('ai_' + it.id).value) || 0;
       if (q > 0){
         const up = unitPrice(it);
-        items.push({id:it.id, label:it.label, qty:q, unitPrice:up, total:q * up, billing: it.monthly ? 'monthly' : 'once'});
+        items.push({id:it.id, label: it.lens ? it.label + ' · ' + it.lens[$('aiLen_' + it.id).value].name : it.label, qty:q, unitPrice:up, total:q * up, billing: it.monthly ? 'monthly' : 'once'});
       }
     });
     customRows.forEach(r => {
@@ -18555,11 +18577,13 @@ pako/dist/pako.es5.min.js:
     const mainKey = present[0] || 'once';
     const mainItems = groups[mainKey];
     const sum = list => list.reduce((t, i) => t + i.total, 0);
+    const gift = $('aiConsultCb').checked && $('aiGiftCb').checked;
     const lineDiscOf = list => {
       let d = 0;
+      if (gift){ const ci = list.find(i => i.id === 'consult'); if (ci) d += ci.total; }
       advRows.forEach(r => {
         const item = list.find(i => i.id === r.productId);
-        if (!item) return;
+        if (!item || (gift && item.id === 'consult')) return;
         const a = r.type === 'percent' ? item.total * (r.value / 100) : r.value;
         d += Math.max(0, Math.min(a, item.total));
       });
@@ -18567,6 +18591,7 @@ pako/dist/pako.es5.min.js:
     };
     const raw = sum(mainItems);
     const lineDisc = lineDiscOf(mainItems);
+    const lineDiscLbl = (gift && !advRows.some(r => r.productId !== 'consult' && r.value > 0)) ? 'הנחה – ייעוץ ואפיון (מתנה)' : 'הנחה למוצרים נבחרים';
     const afterLine = raw - lineDisc;
     const gType = $('aiDiscType').value;
     const gVal = Math.max(0, parseFloat($('aiDiscValue').value) || 0);
@@ -18597,7 +18622,7 @@ pako/dist/pako.es5.min.js:
       </div>`).join('') : '<div class="line-item empty">הזינו דרישות בטופס כדי לראות פירוט מחיר</div>';
     $('aiSubtotal').textContent = money(raw);
     const row = (l, v, signed) => `<div class="totals-row"><span>${l}</span><span class="val nums">${signed ? '-' : ''}${money(Math.abs(v))}</span></div>`;
-    $('aiDiscRowsTop').innerHTML = (lineDisc > 0 ? row('הנחה למוצרים נבחרים', lineDisc, true) : '') + (gAmt > 0 ? row(gLabel, gAmt, true) : '');
+    $('aiDiscRowsTop').innerHTML = (lineDisc > 0 ? row(lineDiscLbl, lineDisc, true) : '') + (gAmt > 0 ? row(gLabel, gAmt, true) : '');
     $('aiVatRow').innerHTML = vatOn ? row('מע״מ (18%)', vat, false) : '';
     $('aiGrandLbl').textContent = grands[0].label;
     $('aiGrand').textContent = money(grands[0].amount);
@@ -18619,7 +18644,7 @@ pako/dist/pako.es5.min.js:
       : '<tr><td colspan="4" style="text-align:center;color:#6B7385;padding:26px;">לא נבחרו שירותים בהצעה זו</td></tr>';
     P('Subtotal').textContent = money(raw);
     const prow = (l, v) => `<div class="pq-total-row"><span>${l}</span><span class="nums">-${money(v)}</span></div>`;
-    P('DiscountRows').innerHTML = (lineDisc > 0 ? prow('הנחה למוצרים נבחרים', lineDisc) : '') + (gAmt > 0 ? prow(gLabel, gAmt) : '');
+    P('DiscountRows').innerHTML = (lineDisc > 0 ? prow(lineDiscLbl, lineDisc) : '') + (gAmt > 0 ? prow(gLabel, gAmt) : '');
     $('aipqVatRow').style.display = vatOn ? '' : 'none';
     P('Vat').textContent = money(vat);
     const gl = pq.querySelector('.pq-grand span'); if (gl) gl.textContent = grands[0].label;
@@ -18629,7 +18654,7 @@ pako/dist/pako.es5.min.js:
     const terms = pq.querySelector('.pq-terms');
     if (terms) terms.textContent = 'הצעת מחיר זו תקפה ל-30 יום ממועד ההנפקה. המחירים המצוינים אינם כוללים מע״מ אלא אם צויין אחרת מפורשות לעיל, וכן אינם כוללים רישיונות, שירותי ענן או צריכת API. פרויקטים מורכבים יתומחרו לאחר אפיון והגדרת היקף עבודה. תחילת מתן השירות כפופה לאישור וחתימת הצדדים על הצעה זו.';
 
-    return {items, raw, lineDisc, gAmt, gLabel, vatOn, vat, grand, grands, projectTitle, priceHeader, cName, contact, date};
+    return {items, raw, lineDisc, lineDiscLbl, gAmt, gLabel, vatOn, vat, grand, grands, projectTitle, priceHeader, cName, contact, date};
   }
 
   function availProducts(excludeRowId){
@@ -18656,9 +18681,12 @@ pako/dist/pako.es5.min.js:
   // ---------- Events ----------
   ITEMS.forEach(it => {
     $('ai_' + it.id).addEventListener('change', calc);
+    if (it.lens) $('aiLen_' + it.id).addEventListener('change', () => { $('aiHint_' + it.id).textContent = it.lens[$('aiLen_' + it.id).value].desc; calc(); });
     const p = $('aip_' + it.id);
     if (p){ p.addEventListener('input', calc); p.addEventListener('change', calc); }
   });
+  $('aiGiftCb').addEventListener('change', calc);
+  $('aiConsultCb').addEventListener('change', () => { $('aiGiftLbl').style.display = $('aiConsultCb').checked ? 'flex' : 'none'; if (!$('aiConsultCb').checked) $('aiGiftCb').checked = false; const sel = $('ai_consult'); sel.value = $('aiConsultCb').checked ? 1 : 0; sel.dispatchEvent(new Event('change', {bubbles:true})); });
   ['aiClientName','aiContactName','aiQuoteDate','aiProjectName'].forEach(id => $(id).addEventListener('input', calc));
   $('aiPriceHdr').addEventListener('change', calc);
   $('aiAddCustomBtn').addEventListener('click', () => { customRows.push({id: ++customCounter, desc:'', qty:1, price:0, bill:'once'}); renderCustomRows(); calc(); });
@@ -18714,7 +18742,8 @@ pako/dist/pako.es5.min.js:
 
   function setDate(){ $('aiQuoteDate').value = new Date().toISOString().slice(0,10); }
   $('aiReset').addEventListener('click', () => {
-    ITEMS.forEach(it => { $('ai_' + it.id).value = 0; const p = $('aip_' + it.id); if (p) p.value = it.price; });
+    ITEMS.forEach(it => { $('ai_' + it.id).value = 0; const p = $('aip_' + it.id); if (p) p.value = it.price; if (it.lens){ $('aiLen_' + it.id).value = 'h1'; $('aiHint_' + it.id).textContent = it.lens.h1.desc; } });
+    $('aiConsultCb').checked = false; $('aiGiftCb').checked = false; $('aiGiftLbl').style.display = 'none';
     customRows = []; renderCustomRows(); $('aiProjectName').value = ''; $('aiPriceHdr').value = 'מחיר ליחידה';
     $('aiVatToggle').checked = false;
     $('aiClientName').value = ''; $('aiContactName').value = '';
@@ -18750,7 +18779,7 @@ pako/dist/pako.es5.min.js:
     s.items.forEach(i => L.push('• ' + i.label + ' — ' + i.qty + ' × ' + money(i.unitPrice) + (i.billing !== 'once' ? ' (' + BILL[i.billing] + ')' : '') + ' = ' + money(i.total)));
     L.push('');
     L.push('סכום ביניים: ' + money(s.raw));
-    if (s.lineDisc > 0) L.push('הנחה למוצרים נבחרים: -' + money(s.lineDisc));
+    if (s.lineDisc > 0) L.push(s.lineDiscLbl + ': -' + money(s.lineDisc));
     if (s.gAmt > 0) L.push(s.gLabel + ': -' + money(s.gAmt));
     if (s.vatOn) L.push('מע״מ (18%): ' + money(s.vat));
     s.grands.forEach(g => L.push(g.label + ': ' + money(g.amount)));
@@ -19185,7 +19214,7 @@ document.addEventListener('click', function(e){
   document.head.appendChild(css);
 
   var ids = ['cores','ram','ssd','localBackup','vmCount','vpn','rds','fixedIp'];
-  Array.prototype.forEach.call(document.querySelectorAll('select[id^="it_"], select[id^="ac_"], select[id^="ai_"]'), function(x){ ids.push(x.id); });
+  Array.prototype.forEach.call(document.querySelectorAll('select[id^="it_"], select[id^="ac_"], select[id^="ai_"]:not(#ai_consult)'), function(x){ ids.push(x.id); });
   var desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
   var openList = null;
   function closeAll(){ if (openList){ openList.close(); } }
