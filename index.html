@@ -242,6 +242,7 @@
     background-size:15px;
   }
   .field select:focus{outline:none;}
+
   .field:has(select){cursor:pointer;}
   .field:has(select) label{cursor:pointer;}
 
@@ -17360,18 +17361,56 @@ pako/dist/pako.es5.min.js:
     `).join('');
   }
 
-  let QUOTE_NO = null;
-  function getQuoteNo(){
-    if (!QUOTE_NO){
-      const y = new Date().getFullYear();
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      QUOTE_NO = 'EG-' + y + '-' + rand;
-    }
-    return QUOTE_NO;
+  // ---- Quote numbers: time-based (EG-YYMMDD-HHMMSS), one per calculator, never reused ----
+  const QN = { host:null, ac:null, it:null };
+  const QN_ISSUED = { host:null, ac:null, it:null };   // client name when the number was used (print / copy / SharePoint)
+  const QN_CLIENT_IDS = { host:'clientName', ac:'acClientName', it:'itClientName' };
+  function qnCurrentMode(){
+    const c = document.body.classList;
+    return c.contains('mode-ac') ? 'ac' : c.contains('mode-it') ? 'it' : 'host';
   }
+  function qnClient(mode){ const e = document.getElementById(QN_CLIENT_IDS[mode]); return e ? e.value.trim() : ''; }
+  function qnUsed(){
+    try { return new Set(JSON.parse(localStorage.getItem('eg_quote_nos') || '[]')); } catch(e){ return new Set(); }
+  }
+  function qnSaveUsed(set){
+    try { localStorage.setItem('eg_quote_nos', JSON.stringify(Array.from(set).slice(-500))); } catch(e){}
+  }
+  function qnGenerate(){
+    const used = qnUsed(), live = Object.keys(QN).map(k => QN[k]);
+    const p2 = n => String(n).padStart(2, '0');
+    let t = Date.now(), no;
+    for (;;){
+      const d = new Date(t);
+      no = 'EG-' + p2(d.getFullYear() % 100) + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+      if (!used.has(no) && live.indexOf(no) < 0) break;
+      t += 1000;                      // that second is taken -> next free second
+    }
+    used.add(no); qnSaveUsed(used);
+    return no;
+  }
+  function getQuoteNo(mode){
+    mode = mode || qnCurrentMode();
+    // a number that was already printed / copied / saved belongs to that client: another client gets a new number
+    if (QN[mode] && QN_ISSUED[mode] !== null && QN_ISSUED[mode] !== qnClient(mode)){ QN[mode] = null; QN_ISSUED[mode] = null; }
+    if (!QN[mode]) QN[mode] = qnGenerate();
+    return QN[mode];
+  }
+  function markQuoteIssued(mode){ getQuoteNo(mode); QN_ISSUED[mode] = qnClient(mode); }
+  function resetQuoteNo(mode){ QN[mode] = null; QN_ISSUED[mode] = null; }
+  (function(){
+    const issueMap = { printBtn:'host', copyBtn:'host', spUploadBtn:'host', acPrint:'ac', acCopy:'ac', acSpUploadBtn:'ac', itPrint:'it', itCopy:'it', itSpUploadBtn:'it' };
+    const resetMap = { resetBtn:'host', acReset:'ac', itReset:'it' };
+    // capture phase: runs before the buttons' own handlers
+    document.addEventListener('click', function(e){
+      const b = e.target.closest && e.target.closest('button'); if (!b) return;
+      if (issueMap[b.id]) markQuoteIssued(issueMap[b.id]);
+      else if (resetMap[b.id]) resetQuoteNo(resetMap[b.id]);
+    }, true);
+  })();
 
   function renderPrintable(state){
-    el('pqNo').textContent = getQuoteNo();
+    el('pqNo').textContent = getQuoteNo('host');
     el('pqDate').textContent = state.date ? formatDateHe(state.date) : formatDateHe(new Date().toISOString().slice(0,10));
     el('pqClient').textContent = state.cName || 'לקוח';
 
@@ -17426,7 +17465,7 @@ pako/dist/pako.es5.min.js:
   function buildTextSummary(state){
     const lines = [];
     lines.push('הצעת מחיר – Egoz Systems');
-    lines.push('מס\' הצעה: ' + getQuoteNo());
+    lines.push('מס\' הצעה: ' + getQuoteNo('host'));
     lines.push('לקוח: ' + (state.cName || '-'));
     if (state.contact) lines.push('איש קשר: ' + state.contact);
     lines.push('תאריך: ' + (state.date ? formatDateHe(state.date) : '-'));
@@ -17766,7 +17805,7 @@ pako/dist/pako.es5.min.js:
       : 'הנחה כללית';
 
     const data = {
-      quoteNo: getQuoteNo(),
+      quoteNo: getQuoteNo('host'),
       quoteDate: state.date ? formatDateHe(state.date) : formatDateHe(new Date().toISOString().slice(0,10)),
       clientName: state.cName || 'לקוח',
       hasContact: !!state.contact,
@@ -17815,7 +17854,7 @@ pako/dist/pako.es5.min.js:
     const typeFolder = baseFolder ? `${baseFolder}/${subFolder}` : subFolder;
     const folder = `${typeFolder}/${clientFolder}`;
     const safeClient = (state.cName || 'לקוח').replace(/[^\p{L}\p{N}]+/gu, '_');
-    const baseName = `${opts.filePrefix || 'הצעת_מחיר'}_${safeClient}_${getQuoteNo()}`;
+    const baseName = `${opts.filePrefix || 'הצעת_מחיר'}_${safeClient}_${getQuoteNo(opts.mode || ({'Acronis':'ac','שירות IT מנוהל':'it'})[subFolder] || 'host')}`;
 
     // 1) Build the .docx in memory and upload it (real text, correct RTL — no rasterization involved)
     // Graph API auto-creates any folders in the path that don't exist yet (including the client's own folder)
@@ -18094,7 +18133,7 @@ pako/dist/pako.es5.min.js:
     $('itSumClient').textContent = cName || 'לקוח חדש';
     $('itSumMeta').textContent = (contact || 'איש קשר לא הוגדר') + ' · ' + (date ? formatDateHe(date) : '—');
 
-    P('No').textContent = getQuoteNo();
+    P('No').textContent = getQuoteNo('it');
     P('Date').textContent = date ? formatDateHe(date) : formatDateHe(new Date().toISOString().slice(0,10));
     P('Client').textContent = cName || 'לקוח';
     $('itpqContactRow').style.display = contact ? '' : 'none';
@@ -18199,7 +18238,7 @@ pako/dist/pako.es5.min.js:
     const s = calc();
     const L = [];
     L.push('הצעת מחיר שירות IT מנוהל – Egoz Systems');
-    L.push('מס\' הצעה: ' + getQuoteNo());
+    L.push('מס\' הצעה: ' + getQuoteNo('it'));
     L.push('לקוח: ' + (s.cName || '-'));
     if (s.contact) L.push('איש קשר: ' + s.contact);
     L.push('תאריך: ' + (s.date ? formatDateHe(s.date) : '-'));
@@ -18223,7 +18262,7 @@ pako/dist/pako.es5.min.js:
     const zip = new PizZip(base64ToArrayBuffer(IT_TEMPLATE_B64));
     const tpl = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
     tpl.render({
-      quoteNo: getQuoteNo(),
+      quoteNo: getQuoteNo('it'),
       quoteDate: s.date ? formatDateHe(s.date) : formatDateHe(new Date().toISOString().slice(0,10)),
       clientName: s.cName || 'לקוח',
       hasContact: !!s.contact, contact: s.contact || '',
@@ -18293,7 +18332,7 @@ pako/dist/pako.es5.min.js:
     {id:'g3', title:'אחסון ענן',                 note:'נפח אחסון ענן בשימוש, מחיר לכל GB.'}
   ];
   const optLabel = (it, v) => v === 0 ? 'לא נדרש' : (v === 1 && it.one) ? it.one : v + ' ' + it.noun;
-  const qtyText  = (it, q) => it.id === 'stor' ? 'עד ' + q + ' ' + it.noun : (q === 1 && it.one) ? it.one : q + ' ' + it.noun;
+  const qtyText  = (it, q) => q === 0 ? (it.id === 'stor' ? '0 GB' : '0 ' + it.noun) : it.id === 'stor' ? 'עד ' + q + ' ' + it.noun : (q === 1 && it.one) ? it.one : q + ' ' + it.noun;
   const priceTxt = it => '₪' + (it.price % 1 === 0 ? it.price : it.price.toFixed(2)) + ' / ' + it.unit;
 
   $('acCards').innerHTML = GROUPS.map(g => `
@@ -18325,9 +18364,10 @@ pako/dist/pako.es5.min.js:
   let advRows = [], advCounter = 0, lastItems = [];
 
   function calc(){
-    const items = [];
+    const items = [], allItems = [];
     ITEMS.forEach(it => {
       const q = parseFloat($('ac_' + it.id).value) || 0;
+      allItems.push({label: it.label, qtyLabel: qtyText(it, q)});
       if (q > 0) items.push({id:it.id, label:it.label, qtyLabel:qtyText(it, q), unitPrice:it.price, total:q * it.price});
     });
     lastItems = items;
@@ -18376,12 +18416,12 @@ pako/dist/pako.es5.min.js:
     $('acSumMeta').textContent = (contact || 'איש קשר לא הוגדר') + ' · ' + (date ? formatDateHe(date) : '—');
 
     // printable
-    P('No').textContent = getQuoteNo();
+    P('No').textContent = getQuoteNo('ac');
     P('Date').textContent = date ? formatDateHe(date) : formatDateHe(new Date().toISOString().slice(0,10));
     P('Client').textContent = cName || 'לקוח';
     $('acpqContactRow').style.display = contact ? '' : 'none';
     P('Contact').textContent = contact;
-    P('Body').innerHTML = items.length ? items.map(i => `<tr><td>${i.label}</td><td>${i.qtyLabel}</td></tr>`).join('')
+    P('Body').innerHTML = items.length ? allItems.map(i => `<tr><td>${i.label}</td><td>${i.qtyLabel}</td></tr>`).join('')
       : '<tr><td colspan="2" style="text-align:center;color:#6B7385;padding:26px;">לא נבחרו שירותים בהצעה זו</td></tr>';
     P('Subtotal').textContent = fmt(raw);
     const prow = (l, v) => `<div class="pq-total-row"><span>${l}</span><span class="nums">-${fmt(v)}</span></div>`;
@@ -18397,7 +18437,7 @@ pako/dist/pako.es5.min.js:
       ? `<div class="pq-total-row" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);"><span>${setupLbl}</span><span class="nums">${fmt(setupTotal)}</span></div>` + (vatOn ? '' : '<div class="pq-vat-note">המחיר אינו כולל מע״מ</div>')
       : '';
 
-    return {items, raw, lineDisc, gAmt, gLabel, vatOn, vat, grand, cName, contact, date, setupCost, setupTotal, setupLbl};
+    return {items, allItems, raw, lineDisc, gAmt, gLabel, vatOn, vat, grand, cName, contact, date, setupCost, setupTotal, setupLbl};
   }
 
   function availProducts(excludeRowId){
@@ -18485,7 +18525,7 @@ pako/dist/pako.es5.min.js:
     const s = calc();
     const L = [];
     L.push('הצעת מחיר Acronis – Egoz Systems');
-    L.push('מס\' הצעה: ' + getQuoteNo());
+    L.push('מס\' הצעה: ' + getQuoteNo('ac'));
     L.push('לקוח: ' + (s.cName || '-'));
     if (s.contact) L.push('איש קשר: ' + s.contact);
     L.push('תאריך: ' + (s.date ? formatDateHe(s.date) : '-'));
@@ -18510,12 +18550,12 @@ pako/dist/pako.es5.min.js:
     const zip = new PizZip(base64ToArrayBuffer(AC_TEMPLATE_B64));
     const tpl = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
     tpl.render({
-      quoteNo: getQuoteNo(),
+      quoteNo: getQuoteNo('ac'),
       quoteDate: s.date ? formatDateHe(s.date) : formatDateHe(new Date().toISOString().slice(0,10)),
       clientName: s.cName || 'לקוח',
       hasContact: !!s.contact,
       contact: s.contact || '',
-      items: s.items.map(i => ({ label: i.label, qtyLabel: i.qtyLabel })),
+      items: (s.items.length ? s.allItems : []).map(i => ({ label: i.label, qtyLabel: i.qtyLabel })),
       subtotal: fmt(s.raw),
       hasLineDiscount: s.lineDisc > 0,
       lineDiscountValue: s.lineDisc > 0 ? '-' + fmt(s.lineDisc) : '',
@@ -18618,6 +18658,135 @@ document.addEventListener('click', function(e){
   });
   try { pick.focus(); if (pick.showPicker) pick.showPicker(); } catch(err) {}
 });
+</script>
+<script>
+/* שדה כמות: לוחצים על הפריט, כותבים מספר במקלדת — או בוחרים מהרשימה. בכל המחשבונים */
+(function(){
+  var css = document.createElement('style');
+  css.textContent =
+    '.qc{position:relative; flex:1 1 auto; min-width:0; width:100%;}' +
+    '.field .qc-input{width:100%; box-sizing:border-box; border:none; background:transparent; font-family:"Rubik","Assistant",sans-serif; font-size:17px; font-weight:600; color:var(--navy); padding:0 0 0 22px; outline:none; cursor:pointer; text-align:right;' +
+      "background-image:url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7385' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>\");background-repeat:no-repeat; background-position:left 1px center; background-size:15px;}" +
+    '.qc-list{position:fixed; z-index:2000; max-height:260px; overflow:auto; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(20,30,70,.18); padding:6px; display:none; direction:rtl;}' +
+    '.qc-list div{padding:9px 12px; border-radius:8px; font-family:"Rubik","Assistant",sans-serif; font-size:15px; font-weight:600; color:var(--navy); cursor:pointer; white-space:nowrap;}' +
+    '.qc-list div:hover{background:rgba(53,72,181,.08);}' +
+    '.qc-list div.sel{color:var(--indigo); background:rgba(53,72,181,.10);}' +
+    '@media print{.qc-list{display:none !important;}}';
+  document.head.appendChild(css);
+
+  var ids = ['cores','ram','ssd','localBackup','vmCount','vpn','rds','fixedIp'];
+  Array.prototype.forEach.call(document.querySelectorAll('select[id^="it_"], select[id^="ac_"]'), function(x){ ids.push(x.id); });
+  var desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  var openList = null;
+  function closeAll(){ if (openList){ openList.close(); } }
+  window.addEventListener('scroll', function(e){ if (openList && !(e.target.classList && e.target.classList.contains('qc-list'))) closeAll(); }, true);
+  window.addEventListener('resize', closeAll);
+
+  ids.forEach(function(id){
+    var sel = document.getElementById(id);
+    if (!sel || sel.dataset.manualQty) return;
+    sel.dataset.manualQty = '1';
+
+    function std(){ return Array.prototype.filter.call(sel.options, function(o){ return !o.dataset.custom; }); }
+    function labelFor(v){
+      var best = null;
+      std().forEach(function(o){ if (/\d/.test(o.text) && parseFloat(o.value) > 1 && (!best || parseFloat(o.value) > parseFloat(best.value))) best = o; });
+      return best ? best.text.replace(/\d+(?:\.\d+)?/, String(v)) : String(v);
+    }
+    function setVal(n){
+      var v = String(n), custom = sel.querySelector('option[data-custom]');
+      var hit = std().filter(function(o){ return o.value === v; })[0];
+      if (hit){ if (custom) custom.remove(); }
+      else {
+        if (!custom){ custom = document.createElement('option'); custom.dataset.custom = '1'; }
+        custom.value = v; custom.textContent = labelFor(n);
+        var before = null;
+        std().forEach(function(o){ if (!before && parseFloat(o.value) > n) before = o; });
+        sel.insertBefore(custom, before);
+      }
+      desc.set.call(sel, v);
+    }
+
+    // ---- UI: text input + list, native select stays as hidden state holder ----
+    var wrap = document.createElement('div'); wrap.className = 'qc';
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'qc-input'; inp.inputMode = 'numeric'; inp.autocomplete = 'off';
+    inp.setAttribute('aria-label', 'כמות – אפשר להקליד מספר');
+    var list = document.createElement('div'); list.className = 'qc-list';
+    wrap.appendChild(inp); document.body.appendChild(list);
+    sel.parentNode.insertBefore(wrap, sel);
+    sel.style.display = 'none';
+
+    function labelNow(){ var o = sel.options[sel.selectedIndex]; return o ? o.text : ''; }
+    function showLabel(){ if (document.activeElement !== inp) inp.value = labelNow(); }
+    function renderList(){
+      list.innerHTML = '';
+      var cur = desc.get.call(sel);
+      Array.prototype.forEach.call(sel.options, function(o){
+        var d = document.createElement('div'); d.textContent = o.text; d.dataset.v = o.value;
+        if (o.value === cur) d.className = 'sel';
+        list.appendChild(d);
+      });
+    }
+    function position(){
+      var r = inp.getBoundingClientRect(), fr = (inp.closest('.field') || inp).getBoundingClientRect();
+      list.style.minWidth = Math.max(fr.width, 160) + 'px';
+      list.style.right = Math.max(8, window.innerWidth - fr.right) + 'px'; list.style.left = 'auto';
+      var below = window.innerHeight - fr.bottom;
+      if (below < 200 && fr.top > below){ list.style.top = 'auto'; list.style.bottom = (window.innerHeight - fr.top + 6) + 'px'; list.style.maxHeight = Math.min(260, fr.top - 12) + 'px'; }
+      else { list.style.bottom = 'auto'; list.style.top = (fr.bottom + 6) + 'px'; list.style.maxHeight = Math.min(260, below - 14) + 'px'; }
+    }
+    var api = { close: function(){ list.style.display = 'none'; if (openList === api) openList = null; } };
+    function open(){
+      if (openList && openList !== api) openList.close();
+      renderList(); position(); list.style.display = 'block'; openList = api;
+      var s = list.querySelector('.sel'); if (s) list.scrollTop = Math.max(0, s.offsetTop - 80);
+    }
+    function fire(){
+      sel.dispatchEvent(new Event('input', {bubbles:true}));
+      sel.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    function choose(v){ setVal(parseFloat(v)); fire(); inp.value = labelNow(); }
+
+    Object.defineProperty(sel, 'value', {
+      configurable: true,
+      get: function(){ return desc.get.call(sel); },
+      set: function(v){ var n = parseFloat(v); if (!isNaN(n) && n >= 0) setVal(n); else desc.set.call(sel, v); showLabel(); }
+    });
+
+    inp.addEventListener('focus', function(){ inp.select(); open(); });
+    inp.addEventListener('click', function(){ if (list.style.display === 'none') open(); inp.select(); });
+    inp.addEventListener('input', function(){
+      var digits = inp.value.replace(/\D/g, '');
+      inp.value = digits;
+      var n = digits === '' ? 0 : Math.min(100000, parseInt(digits, 10));
+      setVal(n); fire(); renderList();
+      var s = list.querySelector('.sel'); if (s) list.scrollTop = Math.max(0, s.offsetTop - 80);
+    });
+    inp.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === 'Escape'){ e.preventDefault(); inp.blur(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+        e.preventDefault();
+        var i = sel.selectedIndex + (e.key === 'ArrowDown' ? 1 : -1);
+        if (i >= 0 && i < sel.options.length){ choose(sel.options[i].value); inp.select(); renderList(); var s = list.querySelector('.sel'); if (s) list.scrollTop = Math.max(0, s.offsetTop - 80); }
+      }
+    });
+    inp.addEventListener('blur', function(){ api.close(); inp.value = labelNow(); });
+    list.addEventListener('mousedown', function(e){ e.preventDefault(); });          // keep focus on the field while clicking the list
+    list.addEventListener('click', function(e){
+      var d = e.target.closest('div[data-v]'); if (!d) return;
+      choose(d.dataset.v); api.close(); inp.blur();
+    });
+    // click anywhere on the product box -> focus the field (opens the list, ready for typing)
+    var field = sel.closest('.field');
+    if (field) field.addEventListener('click', function(e){
+      if (e.target.closest('input, select, button, a')) return;
+      inp.focus();
+    });
+    sel.addEventListener('change', showLabel);
+    showLabel();
+  });
+})();
 </script>
 </body>
 </html>
